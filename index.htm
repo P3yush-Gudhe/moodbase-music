@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MoodRaag – Feel the Music</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --glass: rgba(255,255,255,0.08);
+    --glass-border: rgba(255,255,255,0.15);
+    --glass-strong: rgba(255,255,255,0.13);
+    --text: #f0eaff;
+    --text-muted: rgba(240,234,255,0.55);
+    --radius: 24px;
+    --player-bg: rgba(10,8,25,0.82);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    font-family: 'Outfit', sans-serif;
+    background: #060414;
+    color: var(--text);
+    overflow-x: hidden;
+    transition: background 0.9s ease;
+  }
+
+  /* ── ORBS ── */
+  .orbs { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .orb {
+    position: absolute; border-radius: 50%; filter: blur(90px);
+    opacity: 0.45; transition: all 1.2s ease;
+  }
+  .orb1 { width: 600px; height: 600px; top: -200px; left: -150px; background: var(--orb1, #7c3aed); }
+  .orb2 { width: 500px; height: 500px; bottom: -150px; right: -100px; background: var(--orb2, #2563eb); }
+  .orb3 { width: 350px; height: 350px; top: 40%; left: 50%; transform: translate(-50%,-50%); background: var(--orb3, #db2777); opacity: 0.25; }
+
+  /* ── LAYOUT ── */
+  .wrapper { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem 10rem; }
+
+  /* ── HEADER ── */
+  header { text-align: center; padding: 2rem 0 2.5rem; }
+  header .logo { font-family: 'Playfair Display', serif; font-size: clamp(2.4rem, 5vw, 3.8rem); font-weight: 700; letter-spacing: -1px; background: linear-gradient(135deg, #fff 0%, #c4b5fd 50%, #f9a8d4 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  header .tagline { font-size: 0.95rem; color: var(--text-muted); margin-top: 0.4rem; letter-spacing: 2px; text-transform: uppercase; }
+
+  /* ── LANGUAGE TOGGLE ── */
+  .lang-toggle { display: flex; justify-content: center; gap: 0.5rem; margin-bottom: 2.2rem; }
+  .lang-btn {
+    padding: 0.45rem 1.4rem; border-radius: 50px; border: 1px solid var(--glass-border);
+    background: var(--glass); color: var(--text-muted); font-family: 'Outfit', sans-serif;
+    font-size: 0.82rem; letter-spacing: 1px; cursor: pointer; transition: all 0.3s;
+  }
+  .lang-btn.active { background: rgba(255,255,255,0.18); color: #fff; border-color: rgba(255,255,255,0.35); }
+
+  /* ── MOOD GRID ── */
+  .mood-section h2 { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 400; font-style: italic; color: var(--text-muted); margin-bottom: 1.2rem; text-align: center; }
+  .mood-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+  }
+  @media(max-width: 768px) { .mood-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media(max-width: 400px) { .mood-grid { grid-template-columns: 1fr 1fr; } }
+
+  .mood-card {
+    position: relative; border-radius: var(--radius); padding: 1.4rem 1rem 1.2rem;
+    background: var(--glass); backdrop-filter: blur(18px);
+    border: 1px solid var(--glass-border); cursor: pointer;
+    transition: transform 0.3s, box-shadow 0.3s, background 0.3s;
+    text-align: center; overflow: hidden;
+    animation: fadeUp 0.5s both;
+  }
+  .mood-card:hover { transform: translateY(-5px); background: var(--glass-strong); box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
+  .mood-card.active { border-color: rgba(255,255,255,0.4); background: rgba(255,255,255,0.16); box-shadow: 0 0 40px rgba(255,255,255,0.1); }
+  .mood-card .emoji { font-size: 2.4rem; display: block; margin-bottom: 0.5rem; }
+  .mood-card .name { font-weight: 600; font-size: 1rem; letter-spacing: 0.5px; }
+  .mood-card .name-hi { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.15rem; }
+  .mood-card .count { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.3rem; }
+  .mood-card::after { content: ''; position: absolute; inset: 0; background: var(--mood-grad, transparent); opacity: 0; transition: opacity 0.4s; border-radius: var(--radius); }
+  .mood-card.active::after { opacity: 0.12; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── TRACK LIST ── */
+  .track-section { display: none; }
+  .track-section.visible { display: block; animation: fadeUp 0.4s both; }
+  .track-section h3 { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 700; margin-bottom: 0.3rem; }
+  .track-section .subtitle { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.2rem; }
+
+  .track-list { display: flex; flex-direction: column; gap: 0.55rem; }
+  .track-item {
+    display: flex; align-items: center; gap: 1rem;
+    background: var(--glass); backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border); border-radius: 16px;
+    padding: 0.85rem 1rem; cursor: pointer;
+    transition: all 0.25s;
+  }
+  .track-item:hover { background: var(--glass-strong); transform: translateX(4px); }
+  .track-item.playing { border-color: rgba(255,255,255,0.35); background: rgba(255,255,255,0.14); }
+  .track-num { width: 28px; text-align: center; font-size: 0.8rem; color: var(--text-muted); flex-shrink: 0; }
+  .track-num .play-icon { display: none; font-size: 1rem; }
+  .track-item.playing .track-num .num-text { display: none; }
+  .track-item.playing .track-num .play-icon { display: inline; color: #fff; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .track-info { flex: 1; min-width: 0; }
+  .track-name { font-weight: 500; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .track-artist { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.1rem; }
+  .track-links { display: flex; gap: 0.45rem; flex-shrink: 0; }
+  .link-btn {
+    padding: 0.3rem 0.7rem; border-radius: 50px; font-size: 0.7rem; font-weight: 600;
+    text-decoration: none; border: 1px solid; transition: all 0.2s; white-space: nowrap;
+  }
+  .link-btn.spotify { color: #1DB954; border-color: #1DB954; }
+  .link-btn.spotify:hover { background: #1DB954; color: #000; }
+  .link-btn.youtube { color: #FF0000; border-color: #FF0000; }
+  .link-btn.youtube:hover { background: #FF0000; color: #fff; }
+
+  /* ── PLAYER ── */
+  .player {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+    background: var(--player-bg); backdrop-filter: blur(30px);
+    border-top: 1px solid var(--glass-border);
+    padding: 1rem 2rem 1.2rem;
+    display: none;
+    flex-direction: column; gap: 0.7rem;
+  }
+  .player.visible { display: flex; }
+
+  .player-top { display: flex; align-items: center; gap: 1.2rem; }
+  .player-thumb {
+    width: 52px; height: 52px; border-radius: 12px;
+    background: linear-gradient(135deg, #7c3aed, #db2777);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem; flex-shrink: 0;
+  }
+  .player-meta { flex: 1; min-width: 0; }
+  .player-title { font-weight: 600; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player-artist { font-size: 0.78rem; color: var(--text-muted); }
+  .player-controls { display: flex; align-items: center; gap: 0.8rem; }
+  .ctrl-btn {
+    background: none; border: none; color: var(--text-muted); cursor: pointer;
+    font-size: 1.3rem; padding: 0.3rem; transition: color 0.2s, transform 0.15s;
+    line-height: 1;
+  }
+  .ctrl-btn:hover { color: #fff; transform: scale(1.15); }
+  .ctrl-btn.play-pause { font-size: 2rem; color: #fff; }
+  .ctrl-btn.active { color: #c4b5fd; }
+
+  .player-links { display: flex; gap: 0.5rem; align-items: center; }
+
+  /* ── PROGRESS ── */
+  .progress-row { display: flex; align-items: center; gap: 0.8rem; }
+  .time { font-size: 0.72rem; color: var(--text-muted); width: 32px; text-align: center; flex-shrink: 0; }
+  .progress-bar-wrap {
+    flex: 1; height: 5px; background: rgba(255,255,255,0.12);
+    border-radius: 4px; cursor: pointer; position: relative; overflow: visible;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 4px; width: 0%;
+    background: linear-gradient(90deg, #7c3aed, #db2777);
+    transition: width 0.15s linear; pointer-events: none;
+    position: relative;
+  }
+  .progress-fill::after {
+    content: ''; position: absolute; right: -5px; top: 50%; transform: translateY(-50%);
+    width: 12px; height: 12px; border-radius: 50%; background: #fff;
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .progress-bar-wrap:hover .progress-fill::after { opacity: 1; }
+
+  /* ── PLAYER LAYOUT RESPONSIVE ── */
+  @media(max-width:600px) {
+    .player { padding: 0.8rem 1rem 1rem; }
+    .player-controls .ctrl-btn:not(.play-pause):not(.shuffle-btn):not(.repeat-btn) { display: none; }
+    .track-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="orbs">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+
+<div class="wrapper">
+  <header>
+    <div class="logo">MoodRaag</div>
+    <div class="tagline">Tune into your feelings</div>
+  </header>
+
+  <div class="lang-toggle">
+    <button class="lang-btn active" data-lang="all">All Songs</button>
+    <button class="lang-btn" data-lang="hindi">Hindi</button>
+    <button class="lang-btn" data-lang="english">English</button>
+  </div>
+
+  <div class="mood-section">
+    <h2>— How are you feeling right now? —</h2>
+    <div class="mood-grid" id="moodGrid"></div>
+  </div>
+
+  <div class="track-section" id="trackSection">
+    <h3 id="trackTitle"></h3>
+    <div class="subtitle" id="trackSubtitle"></div>
+    <div class="track-list" id="trackList"></div>
+  </div>
+</div>
+
+<!-- PLAYER -->
+<div class="player" id="player">
+  <div class="player-top">
+    <div class="player-thumb" id="playerThumb">🎵</div>
+    <div class="player-meta">
+      <div class="player-title" id="playerTitle">Select a song</div>
+      <div class="player-artist" id="playerArtist">—</div>
+    </div>
+    <div class="player-links" id="playerLinks"></div>
+    <div class="player-controls">
+      <button class="ctrl-btn shuffle-btn" id="shuffleBtn" title="Shuffle">⇄</button>
+      <button class="ctrl-btn" id="prevBtn" title="Previous">⏮</button>
+      <button class="ctrl-btn play-pause" id="playPauseBtn" title="Play/Pause">▶</button>
+      <button class="ctrl-btn" id="nextBtn" title="Next">⏭</button>
+      <button class="ctrl-btn repeat-btn" id="repeatBtn" title="Repeat">⇌</button>
+    </div>
+  </div>
+  <div class="progress-row">
+    <span class="time" id="timeCur">0:00</span>
+    <div class="progress-bar-wrap" id="progressWrap">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <span class="time" id="timeTotal">0:00</span>
+  </div>
+</div>
+
+<script>
+// ─────────────────── DATA ───────────────────
+const MOODS = [
+  {
+    id: 'happy', emoji: '😊', name: 'Happy', nameHi: 'खुश',
+    orb1: '#f59e0b', orb2: '#10b981', orb3: '#fcd34d',
+    grad: 'linear-gradient(135deg,#f59e0b,#fcd34d)',
+  },
+  {
+    id: 'chill', emoji: '😌', name: 'Chill', nameHi: 'शांत',
+    orb1: '#06b6d4', orb2: '#3b82f6', orb3: '#a5f3fc',
+    grad: 'linear-gradient(135deg,#06b6d4,#3b82f6)',
+  },
+  {
+    id: 'sad', emoji: '😢', name: 'Sad', nameHi: 'उदास',
+    orb1: '#6366f1', orb2: '#4338ca', orb3: '#818cf8',
+    grad: 'linear-gradient(135deg,#6366f1,#818cf8)',
+  },
+  {
+    id: 'energetic', emoji: '⚡', name: 'Energetic', nameHi: 'ऊर्जावान',
+    orb1: '#ef4444', orb2: '#f97316', orb3: '#fbbf24',
+    grad: 'linear-gradient(135deg,#ef4444,#f97316)',
+  },
+  {
+    id: 'focus', emoji: '🎯', name: 'Focus', nameHi: 'ध्यान',
+    orb1: '#0ea5e9', orb2: '#0284c7', orb3: '#38bdf8',
+    grad: 'linear-gradient(135deg,#0ea5e9,#0284c7)',
+  },
+  {
+    id: 'romantic', emoji: '💕', name: 'Romantic', nameHi: 'रोमांटिक',
+    orb1: '#ec4899', orb2: '#db2777', orb3: '#f9a8d4',
+    grad: 'linear-gradient(135deg,#ec4899,#db2777)',
+  },
+  {
+    id: 'angry', emoji: '😤', name: 'Angry', nameHi: 'गुस्सा',
+    orb1: '#dc2626', orb2: '#7f1d1d', orb3: '#b91c1c',
+    grad: 'linear-gradient(135deg,#dc2626,#991b1b)',
+  },
+  {
+    id: 'sleepy', emoji: '😴', name: 'Sleepy', nameHi: 'नींद',
+    orb1: '#7c3aed', orb2: '#1e1b4b', orb3: '#a78bfa',
+    grad: 'linear-gradient(135deg,#7c3aed,#4c1d95)',
+  },
+];
+
+const TRACKS = {
+  happy: [
+    { title: 'Baar Baar Dekho', artist: 'Udit Narayan', lang: 'hindi', emoji: '🌟', spotify: 'https://open.spotify.com/search/Baar%20Baar%20Dekho%20Udit%20Narayan', youtube: 'https://www.youtube.com/results?search_query=Baar+Baar+Dekho+Udit+Narayan' },
+    { title: 'Dil Dhadakne Do', artist: 'Arijit Singh', lang: 'hindi', emoji: '💫', spotify: 'https://open.spotify.com/search/Dil%20Dhadakne%20Do%20Arijit%20Singh', youtube: 'https://www.youtube.com/results?search_query=Dil+Dhadakne+Do+Arijit+Singh' },
+    { title: 'Wajah Tum Ho', artist: 'Atif Aslam', lang: 'hindi', emoji: '😄', spotify: 'https://open.spotify.com/search/Wajah%20Tum%20Ho%20Atif%20Aslam', youtube: 'https://www.youtube.com/results?search_query=Wajah+Tum+Ho+Atif+Aslam' },
+    { title: 'Naina Da Kya Kasoor', artist: 'Darshan Raval', lang: 'hindi', emoji: '🌈', spotify: 'https://open.spotify.com/search/Naina%20Da%20Kya%20Kasoor%20Darshan%20Raval', youtube: 'https://www.youtube.com/results?search_query=Naina+Da+Kya+Kasoor+Darshan+Raval' },
+    { title: 'Happy', artist: 'Pharrell Williams', lang: 'english', emoji: '🎉', spotify: 'https://open.spotify.com/search/Happy%20Pharrell%20Williams', youtube: 'https://www.youtube.com/results?search_query=Happy+Pharrell+Williams' },
+    { title: 'Can\'t Stop the Feeling', artist: 'Justin Timberlake', lang: 'english', emoji: '🕺', spotify: 'https://open.spotify.com/search/Cant+Stop+the+Feeling+Justin+Timberlake', youtube: 'https://www.youtube.com/results?search_query=Cant+Stop+the+Feeling+Justin+Timberlake' },
+  ],
+  chill: [
+    { title: 'Khairiyat', artist: 'Arijit Singh', lang: 'hindi', emoji: '🍃', spotify: 'https://open.spotify.com/search/Khairiyat%20Arijit%20Singh', youtube: 'https://www.youtube.com/results?search_query=Khairiyat+Arijit+Singh' },
+    { title: 'Tera Hone Laga Hoon', artist: 'Atif Aslam', lang: 'hindi', emoji: '🌿', spotify: 'https://open.spotify.com/search/Tera%20Hone%20Laga%20Hoon%20Atif%20Aslam', youtube: 'https://www.youtube.com/results?search_query=Tera+Hone+Laga+Hoon+Atif+Aslam' },
+    { title: 'Hawa Banke', artist: 'Darshan Raval', lang: 'hindi', emoji: '🌬️', spotify: 'https://open.spotify.com/search/Hawa%20Banke%20Darshan%20Raval', youtube: 'https://www.youtube.com/results?search_query=Hawa+Banke+Darshan+Raval' },
+    { title: 'Pehla Nasha', artist: 'Udit Narayan', lang: 'hindi', emoji: '☁️', spotify: 'https://open.spotify.com/search/Pehla%20Nasha%20Udit%20Narayan', youtube: 'https://www.youtube.com/results?search_query=Pehla+Nasha+Udit+Narayan' },
+    { title: 'Sunflower', artist: 'Post Malone', lang: 'english', emoji: '🌻', spotify: 'https://open.spotify.com/search/Sunflower+Post+Malone', youtube: 'https://www.youtube.com/results?search_query=Sunflower+Post+Malone' },
+    { title: 'Blinding Lights', artist: 'The Weeknd', lang: 'english', emoji: '🌅', spotify: 'https://open.spotify.com/search/Blinding+Lights+The+Weeknd', youtube: 'https://www.youtube.com/results?search_query=Blinding+Lights+The+Weeknd' },
+  ],
+  sad: [
+    { title: 'Channa Mereya', artist: 'Arijit Singh', lang: 'hindi', emoji: '💧', spotify: 'https://open.spotify.com/search/Channa%20Mereya%20Arijit%20Singh', youtube: 'https://www.youtube.com/results?search_query=Channa+Mereya+Arijit+Singh' },
+    { title: 'Aadat', artist: 'Atif Aslam', lang: 'hindi', emoji: '🌧️', spotify: 'https://open.spotify.com/search/Aadat%20Atif%20Aslam', youtube: 'https://www.youtube.com/results?search_query=Aadat+Atif+Aslam' },
+    { title: 'Ek Mulaqat Ho Jaaye', artist: 'Udit Narayan', lang: 'hindi', emoji: '😞', spotify: 'https://open.spotify.com/search/Ek%20Mulaqat%20Ho%20Jaaye%20Udit%20Narayan', youtube: 'https://www.youtube.com/results?search_query=Ek+Mulaqat+Ho+Jaaye+Udit+Narayan' },
+    { title: 'Teri Aankhon Mein', artist: 'Darshan Raval', lang: 'hindi', emoji: '💔', spotify: 'https://open.spotify.com/search/Teri%20Aankhon%20Mein%20Darshan%20Raval', youtube: 'https://www.youtube.com/results?search_query=Teri+Aankhon+Mein+Darshan+Raval' },
+    { title: 'Someone Like You', artist: 'Adele', lang: 'english', emoji: '🥀', spotify: 'https://open.spotify.com/search/Someone+Like+You+Adele', youtube: 'https://www.youtube.com/results?search_query=Someone+Like+You+Adele' },
+    { title: 'The Night We Met', artist: 'Lord Huron', lang: 'english', emoji: '🌑', spotify: 'https://open.spotify.com/search/The+Night+We+Met+Lord+Huron', youtube: 'https://www.youtube.com/results?search_query=The+Night+We+Met+Lord+Huron' },
+  ],
+  energetic: [
+    { title: 'Dil Hai Chota Sa', artist: 'Udit Narayan', lang: 'hindi', emoji: '⚡', spotify: 'https://open.spotify.com/search/Dil%20Hai%20Chota%20Sa%20Udit%20Narayan', youtube: 'https://www.youtube.com/results?search_query=Dil+Hai+Chota+Sa+Udit+Narayan' },
+    { title: 'Zinda', artist: 'Arijit Singh', lang: 'hindi', emoji: '🔥', spotify: 'https://open.spotify.com/search/Zinda%20Arijit%20Singh', youtube: 'https://www.youtube.com/results?search_query=Zinda+Arijit+Singh' },
+    { title: 'Jeene Laga Hoon', artist: 'Atif Aslam', lang: 'hindi', emoji: '💥', spotify: 'https://open.spotify.com/search/Jeene%20Laga%20Hoon%20Atif%20Aslam', youtube: 'https://www.youtube.com/results?search_query=Jeene+Laga+Hoon+Atif+Aslam' },
+    { title: 'Dil Ne Yeh Kaha Hai', artist: 'Darshan Raval', lang: 'hindi', emoji: '🚀', spotify: 'https://open.spotify.com/search/Dil%20Ne%20Yeh%20Kaha%20Hai%20Darshan%20Raval', youtube: 'https://www.youtube.com/results?search_query=Dil+Ne+Yeh+Kaha+Hai+Darshan+Raval' },
+    { title: 'Eye of the Tiger', artist: 'Survivor', lang: 'english', emoji: '🐯', spotify: 'https://open.spotify.com/search/Eye+of+the+Tiger+Survivor', youtube: 'https://www.youtube.com/results?search_query=Eye+of+the+Tiger+Survivor' },
+    { title: 'Levitating', artist: 'Dua Lipa', lang: 'english', emoji: '✨', spotify: 'https://open.spotify.com/search/Levitating+Dua+Lipa', youtube: 'https://www.youtube.com/results?search_query=Levitating+Dua+Lipa' },
+  ],
+  focus: [
+    { title: 'Tum Hi Ho (Instrumental)', artist: 'Arijit Singh', lang: 'hindi', emoji: '🎯', spotify: 'https://open.spotify.com/search/Tum%20Hi%20Ho%20instrumental', youtube: 'https://www.youtube.com/results?search_query=Tum+Hi+Ho+instrumental+Arijit+Singh' },
+    { title: 'Kun Faya Kun', artist: 'A.R. Rahman', lang: 'hindi', emoji: '🕌', spotify: 'https://open.spotify.com/search/Kun%20Faya%20Kun%20AR%20Rahman', youtube: 'https://www.youtube.com/results?search_query=Kun+Faya+Kun+AR+Rahman' },
+    { title: 'Main Rahoon Ya Na Rahoon', artist: 'Armaan Malik', lang: 'hindi', emoji: '📚', spotify: 'https://open.spotify.com/search/Main+Rahoon+Ya+Na+Rahoon+Armaan+Malik', youtube: 'https://www.youtube.com/results?search_query=Main+Rahoon+Ya+Na+Rahoon+Armaan+Malik' },
+    { title: 'O Mere Dil Ke Chain', artist: 'Udit Narayan', lang: 'hindi', emoji: '🧘', spotify: 'https://open.spotify.com/search/O+Mere+Dil+Ke+Chain+Udit+Narayan', youtube: 'https://www.youtube.com/results?search_query=O+Mere+Dil+Ke+Chain+Udit+Narayan' },
+    { title: 'Experience', artist: 'Ludovico Einaudi', lang: 'english', emoji: '🎹', spotify: 'https://open.spotify.com/search/Experience+Ludovico+Einaudi', youtube: 'https://www.youtube.com/results?search_query=Experience+Ludovico+Einaudi' },
+    { title: 'Weightless', artist: 'Marconi Union', lang: 'english', emoji: '🌊', spotify: 'https://open.spotify.com/search/Weightless+Marconi+Union', youtube: 'https://www.youtube.com/results?search_query=Weightless+Marconi+Union' },
+  ],
+  romantic: [
+    { title: 'Tum Hi Ho', artist: 'Arijit Singh', lang: 'hindi', emoji: '💕', spotify: 'https://open.spotify.com/search/Tum%20Hi%20Ho%20Arijit%20Singh', youtube: 'https://www.youtube.com/results?search_query=Tum+Hi+Ho+Arijit+Singh' },
+    { title: 'Tera Hona', artist: 'Atif Aslam', lang: 'hindi', emoji: '🌹', spotify: 'https://open.spotify.com/search/Tera%20Hona%20Atif%20Aslam', youtube: 'https://www.youtube.com/results?search_query=Tera+Hona+Atif+Aslam' },
+    { title: 'Pehla Pyar', artist: 'Udit Narayan', lang: 'hindi', emoji: '❤️', spotify: 'https://open.spotify.com/search/Pehla%20Pyar%20Udit%20Narayan', youtube: 'https://www.youtube.com/results?search_query=Pehla+Pyar+Udit+Narayan' },
+    { title: 'Ik Vaari Aa', artist: 'Darshan Raval', lang: 'hindi', emoji: '🫶', spotify: 'https://open.spotify.com/search/Ik%20Vaari%20Aa%20Darshan%20Raval', youtube: 'https://www.youtube.com/results?search_query=Ik+Vaari+Aa+Darshan+Raval' },
+    { title: 'Perfect', artist: 'Ed Sheeran', lang: 'english', emoji: '🌙', spotify: 'https://open.spotify.com/search/Perfect+Ed+Sheeran', youtube: 'https://www.youtube.com/results?search_query=Perfect+Ed+Sheeran' },
+    { title: 'A Thousand Years', artist: 'Christina Perri', lang: 'english', emoji: '🕊️', spotify: 'https://open.spotify.com/search/A+Thousand+Years+Christina+Perri', youtube: 'https://www.youtube.com/results?search_query=A+Thousand+Years+Christina+Perri' },
+  ],
+  angry: [
+    { title: 'Masoom Chehra', artist: 'Arijit Singh', lang: 'hindi', emoji: '😤', spotify: 'https://open.spotify.com/search/Masoom+Chehra+Arijit+Singh', youtube: 'https://www.youtube.com/results?search_query=Masoom+Chehra+Arijit+Singh' },
+    { title: 'Dooriyan', artist: 'Atif Aslam', lang: 'hindi', emoji: '🌋', spotify: 'https://open.spotify.com/search/Dooriyan%20Atif%20Aslam', youtube: 'https://www.youtube.com/results?search_query=Dooriyan+Atif+Aslam' },
+    { title: 'Kaho Na Pyaar Hai', artist: 'Udit Narayan', lang: 'hindi', emoji: '💢', spotify: 'https://open.spotify.com/search/Kaho+Na+Pyaar+Hai+Udit+Narayan', youtube: 'https://www.youtube.com/results?search_query=Kaho+Na+Pyaar+Hai+Udit+Narayan' },
+    { title: 'Dil Galti Kar Baitha Hai', artist: 'Darshan Raval', lang: 'hindi', emoji: '🔥', spotify: 'https://open.spotify.com/search/Dil+Galti+Kar+Baitha+Hai+Darshan+Raval', youtube: 'https://www.youtube.com/results?search_query=Dil+Galti+Kar+Baitha+Hai+Darshan+Raval' },
+    { title: 'In The End', artist: 'Linkin Park', lang: 'english', emoji: '⚔️', spotify: 'https://open.spotify.com/search/In+The+End+Linkin+Park', youtube: 'https://www.youtube.com/results?search_query=In+The+End+Linkin+Park' },
+    { title: 'Numb', artist: 'Linkin Park', lang: 'english', emoji: '😠', spotify: 'https://open.spotify.com/search/Numb+Linkin+Park', youtube: 'https://www.youtube.com/results?search_query=Numb+Linkin+Park' },
+  ],
+  sleepy: [
+    { title: 'Lullaby (Palang Todo)', artist: 'Arijit Singh', lang: 'hindi', emoji: '🌙', spotify: 'https://open.spotify.com/search/Arijit+Singh+Lullaby', youtube: 'https://www.youtube.com/results?search_query=Arijit+Singh+lullaby+soft' },
+    { title: 'Tu Jaane Na', artist: 'Atif Aslam', lang: 'hindi', emoji: '😴', spotify: 'https://open.spotify.com/search/Tu%20Jaane%20Na%20Atif%20Aslam', youtube: 'https://www.youtube.com/results?search_query=Tu+Jaane+Na+Atif+Aslam' },
+    { title: 'Raat Ka Nasha', artist: 'Udit Narayan', lang: 'hindi', emoji: '⭐', spotify: 'https://open.spotify.com/search/Raat%20Ka%20Nasha%20Udit%20Narayan', youtube: 'https://www.youtube.com/results?search_query=Raat+Ka+Nasha+Udit+Narayan' },
+    { title: 'Chota Sa Fasana', artist: 'Darshan Raval', lang: 'hindi', emoji: '🌌', spotify: 'https://open.spotify.com/search/Chota%20Sa%20Fasana%20Darshan%20Raval', youtube: 'https://www.youtube.com/results?search_query=Chota+Sa+Fasana+Darshan+Raval' },
+    { title: 'Comptine d\'un autre été', artist: 'Yann Tiersen', lang: 'english', emoji: '🌠', spotify: 'https://open.spotify.com/search/Comptine+Yann+Tiersen', youtube: 'https://www.youtube.com/results?search_query=Comptine+d+un+autre+Yann+Tiersen' },
+    { title: 'River Flows in You', artist: 'Yiruma', lang: 'english', emoji: '🌊', spotify: 'https://open.spotify.com/search/River+Flows+in+You+Yiruma', youtube: 'https://www.youtube.com/results?search_query=River+Flows+in+You+Yiruma' },
+  ],
+};
+
+// ─────────────────── STATE ───────────────────
+let currentMood = null;
+let currentLang = 'all';
+let currentTrackIdx = 0;
+let isPlaying = false;
+let isShuffle = false;
+let isRepeat = false;
+let filteredTracks = [];
+let progressInterval = null;
+let fakeProgress = 0;
+let fakeDuration = 0;
+
+// ─────────────────── RENDER MOODS ───────────────────
+function renderMoods() {
+  const grid = document.getElementById('moodGrid');
+  grid.innerHTML = '';
+  MOODS.forEach((m, i) => {
+    const card = document.createElement('div');
+    card.className = 'mood-card';
+    card.style.animationDelay = (i * 0.07) + 's';
+    card.style.setProperty('--mood-grad', m.grad);
+    card.innerHTML = `
+      <span class="emoji">${m.emoji}</span>
+      <div class="name">${m.name}</div>
+      <div class="name-hi">${m.nameHi}</div>
+      <div class="count">${TRACKS[m.id].length} songs</div>
+    `;
+    card.addEventListener('click', () => selectMood(m));
+    grid.appendChild(card);
+  });
+}
+
+// ─────────────────── SELECT MOOD ───────────────────
+function selectMood(mood) {
+  currentMood = mood;
+  document.querySelectorAll('.mood-card').forEach((c, i) => {
+    c.classList.toggle('active', MOODS[i].id === mood.id);
+  });
+  // orbs
+  document.documentElement.style.setProperty('--orb1', mood.orb1);
+  document.documentElement.style.setProperty('--orb2', mood.orb2);
+  document.documentElement.style.setProperty('--orb3', mood.orb3);
+  document.querySelector('.orb1').style.background = mood.orb1;
+  document.querySelector('.orb2').style.background = mood.orb2;
+  document.querySelector('.orb3').style.background = mood.orb3;
+
+  renderTracks();
+  document.getElementById('trackSection').classList.add('visible');
+  document.getElementById('trackSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ─────────────────── RENDER TRACKS ───────────────────
+function renderTracks() {
+  if (!currentMood) return;
+  const all = TRACKS[currentMood.id];
+  filteredTracks = currentLang === 'all' ? all : all.filter(t => t.lang === currentLang);
+
+  document.getElementById('trackTitle').textContent = `${currentMood.emoji}  ${currentMood.name} – ${currentMood.nameHi}`;
+  document.getElementById('trackSubtitle').textContent = `${filteredTracks.length} curated tracks for your vibe`;
+
+  const list = document.getElementById('trackList');
+  list.innerHTML = '';
+  filteredTracks.forEach((t, i) => {
+    const item = document.createElement('div');
+    item.className = 'track-item' + (i === currentTrackIdx && isPlaying ? ' playing' : '');
+    item.innerHTML = `
+      <div class="track-num">
+        <span class="num-text">${i + 1}</span>
+        <span class="play-icon">♫</span>
+      </div>
+      <div class="track-info">
+        <div class="track-name">${t.emoji} ${t.title}</div>
+        <div class="track-artist">${t.artist} · ${t.lang === 'hindi' ? 'Hindi' : 'English'}</div>
+      </div>
+      <div class="track-links">
+        <a class="link-btn spotify" href="${t.spotify}" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶ Spotify</a>
+        <a class="link-btn youtube" href="${t.youtube}" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶ YouTube</a>
+      </div>
+    `;
+    item.addEventListener('click', () => playTrack(i));
+    list.appendChild(item);
+  });
+}
+
+// ─────────────────── PLAY TRACK ───────────────────
+function playTrack(idx) {
+  if (!filteredTracks.length) return;
+  currentTrackIdx = idx;
+  const t = filteredTracks[idx];
+  isPlaying = true;
+
+  // Update player UI
+  document.getElementById('player').classList.add('visible');
+  document.getElementById('playerTitle').textContent = t.title;
+  document.getElementById('playerArtist').textContent = t.artist;
+  document.getElementById('playerThumb').textContent = t.emoji;
+  document.getElementById('playPauseBtn').textContent = '⏸';
+
+  // Player links
+  document.getElementById('playerLinks').innerHTML = `
+    <a class="link-btn spotify" href="${t.spotify}" target="_blank" rel="noopener">▶ Spotify</a>
+    <a class="link-btn youtube" href="${t.youtube}" target="_blank" rel="noopener">▶ YouTube</a>
+  `;
+
+  // Update track list highlight
+  document.querySelectorAll('.track-item').forEach((el, i) => {
+    el.classList.toggle('playing', i === idx);
+  });
+
+  // Fake progress
+  stopProgress();
+  fakeProgress = 0;
+  fakeDuration = 180 + Math.random() * 120; // 3–5 min
+  document.getElementById('timeTotal').textContent = formatTime(fakeDuration);
+  startProgress();
+}
+
+function stopProgress() {
+  clearInterval(progressInterval);
+}
+
+function startProgress() {
+  progressInterval = setInterval(() => {
+    if (!isPlaying) return;
+    fakeProgress += 1;
+    if (fakeProgress >= fakeDuration) {
+      if (isRepeat) { fakeProgress = 0; }
+      else { nextTrack(); return; }
+    }
+    updateProgressUI();
+  }, 1000);
+}
+
+function updateProgressUI() {
+  const pct = (fakeProgress / fakeDuration) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('timeCur').textContent = formatTime(fakeProgress);
+}
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return m + ':' + String(sec).padStart(2, '0');
+}
+
+// ─────────────────── CONTROLS ───────────────────
+function nextTrack() {
+  if (!filteredTracks.length) return;
+  let next;
+  if (isShuffle) {
+    next = Math.floor(Math.random() * filteredTracks.length);
+  } else {
+    next = (currentTrackIdx + 1) % filteredTracks.length;
+  }
+  playTrack(next);
+}
+
+function prevTrack() {
+  if (!filteredTracks.length) return;
+  let prev = (currentTrackIdx - 1 + filteredTracks.length) % filteredTracks.length;
+  playTrack(prev);
+}
+
+document.getElementById('playPauseBtn').addEventListener('click', () => {
+  if (!filteredTracks.length) return;
+  isPlaying = !isPlaying;
+  document.getElementById('playPauseBtn').textContent = isPlaying ? '⏸' : '▶';
+});
+
+document.getElementById('nextBtn').addEventListener('click', nextTrack);
+document.getElementById('prevBtn').addEventListener('click', prevTrack);
+
+document.getElementById('shuffleBtn').addEventListener('click', () => {
+  isShuffle = !isShuffle;
+  document.getElementById('shuffleBtn').classList.toggle('active', isShuffle);
+});
+
+document.getElementById('repeatBtn').addEventListener('click', () => {
+  isRepeat = !isRepeat;
+  document.getElementById('repeatBtn').classList.toggle('active', isRepeat);
+});
+
+// ─────────────────── SEEKABLE PROGRESS ───────────────────
+document.getElementById('progressWrap').addEventListener('click', (e) => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const pct = (e.clientX - rect.left) / rect.width;
+  fakeProgress = pct * fakeDuration;
+  updateProgressUI();
+});
+
+// ─────────────────── LANGUAGE TOGGLE ───────────────────
+document.querySelectorAll('.lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentLang = btn.dataset.lang;
+    currentTrackIdx = 0;
+    if (currentMood) renderTracks();
+  });
+});
+
+// ─────────────────── INIT ───────────────────
+renderMoods();
+</script>
+</body>
+</html>
